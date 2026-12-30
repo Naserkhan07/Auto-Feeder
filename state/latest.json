@@ -1,5 +1,5 @@
 {
-  "run_id": "039c56c0-7662-4b29-b08b-8a443405d645",
+  "run_id": "c6247ff3-2d56-4fe2-bd8e-09755fda8b87",
   "repo_name": "",
   "track": "hiring_infra",
   "stage": "failed",
@@ -13,6 +13,6 @@
   "demo_gif_committed": false,
   "live_url": null,
   "release_video_url": null,
-  "error_reason": "Missing ResearchBrief in state",
-  "updated_at": "2026-12-30T12:25:13.460589047Z"
+  "error_reason": "All bridges exhausted for role 'researcher': mylmarena (attempt 1): HTTP 502 Bad Gateway: {\"error\":{\"message\":\"Arena HTTP 400: {\\\"error\\\":\\\"Selected model is not available for user selection\\\"}\",\"resolved_model\":\"claude-sonnet-5-5-high\",\"type\":\"arena_bridge_error\"}} | mylmarena (attempt 2): HTTP 400 Bad Request: {\"error\":{\"message\":\"Model 'claude-sonnet-5-5-high' not found in synced Arena catalog (108 models loaded). Call GET /v1/models to list available models.\",\"type\":\"model_resolution_error\"}} | mygemini (attempt 1): HTTP 502 Bad Gateway: {\"error\":{\"message\":\"Gemini HTTP 429 Too Many Requests: <!DOCTYPE html PUBLIC \\\"-//W3C//DTD HTML 4.01 Transitional//EN\\\">\\n<html>\\n<head><meta http-equiv=\\\"content-type\\\" content=\\\"text/html; charset=utf-8\\\"><meta name=\\\"viewport\\\" content= | mygemini (attempt 2): HTTP 502 Bad Gateway: {\"error\":{\"message\":\"Gemini HTTP 429 Too Many Requests: <!DOCTYPE html PUBLIC \\\"-//W3C//DTD HTML 4.01 Transitional//EN\\\">\\n<html>\\n<head><meta http-equiv=\\\"content-type\\\" content=\\\"text/html; charset=utf-8\\\"><meta name=\\\"viewport\\\" content=",
+  "updated_at": "2026-12-30T12:30:33.157117706Z"
 }
