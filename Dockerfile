@@ -9,7 +9,7 @@ COPY prompts ./prompts
 RUN rm -rf target/release/multi-agent-factory* target/release/deps/multi_agent_factory* && cargo build --release
 
 FROM alpine:latest
-RUN apk add --no-cache ca-certificates
+RUN apk add --no-cache ca-certificates libgcc
 WORKDIR /app
 COPY --from=builder /app/target/release/multi-agent-factory /usr/local/bin/multi-agent-factory
 ENV PORT=8080
