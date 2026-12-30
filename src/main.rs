@@ -123,6 +123,8 @@ async fn trigger(
 
 #[tokio::main]
 async fn main() {
+    println!("[boot] multi-agent-factory starting up...");
+
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
@@ -130,16 +132,30 @@ async fn main() {
         )
         .init();
 
-    let config = AppConfig::from_env().expect("Configuration error");
+    let config = match AppConfig::from_env() {
+        Ok(cfg) => {
+            println!(
+                "[boot] config loaded (port={}, owner={}, control_repo={})",
+                cfg.port, cfg.github_owner, cfg.control_repo
+            );
+            cfg
+        }
+        Err(err) => {
+            println!("[boot-error] {err}");
+            eprintln!("[boot-error] {err}");
+            std::process::exit(1);
+        }
+    };
+
     let port = config.port;
     let self_url = config.self_url.clone();
 
+    println!("[boot] initializing orchestrator and HTTP clients...");
     let state = Arc::new(AppState {
         orchestrator: Orchestrator::new(config.clone()),
         config,
     });
 
-    // Keep Render free-tier awake ONLY while an active build/CI poll is in flight
     if let Some(url) = self_url {
         let keepalive_state = state.clone();
         tokio::spawn(async move {
@@ -167,9 +183,21 @@ async fn main() {
         .with_state(state);
 
     let addr = format!("0.0.0.0:{port}");
+    println!("[boot] binding TCP listener on http://{addr}");
     info!("multi-agent-factory listening on http://{addr}");
-    let listener = tokio::net::TcpListener::bind(&addr)
-        .await
-        .expect("Failed to bind TCP listener");
-    axum::serve(listener, app).await.unwrap();
+
+    let listener = match tokio::net::TcpListener::bind(&addr).await {
+        Ok(l) => l,
+        Err(err) => {
+            println!("[boot-error] Failed to bind {addr}: {err}");
+            eprintln!("[boot-error] Failed to bind {addr}: {err}");
+            std::process::exit(1);
+        }
+    };
+
+    if let Err(err) = axum::serve(listener, app).await {
+        println!("[boot-error] Server error: {err}");
+        eprintln!("[boot-error] Server error: {err}");
+        std::process::exit(1);
+    }
 }

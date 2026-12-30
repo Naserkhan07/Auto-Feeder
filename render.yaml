@@ -20,7 +20,7 @@ services:
       - key: GITHUB_OWNER
         value: Naserkhan07
       - key: CONTROL_REPO
-        value: multi-agent-factory
+        value: Auto-Feeder
       - key: VERCEL_TEAM_SLUG
         value: naser-c853
       - key: MYGEMINI_KEY

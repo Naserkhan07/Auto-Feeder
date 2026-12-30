@@ -14,4 +14,4 @@ WORKDIR /app
 COPY --from=builder /app/target/release/multi-agent-factory /usr/local/bin/multi-agent-factory
 ENV PORT=8080
 EXPOSE 8080
-CMD ["multi-agent-factory"]
+CMD ["/bin/sh", "-c", "echo '[container] launching multi-agent-factory' && exec /usr/local/bin/multi-agent-factory"]
