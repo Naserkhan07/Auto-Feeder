@@ -1,0 +1,5 @@
+name = "researcher"
+primary_bridge = "mylmarena"
+fallback_bridge = "mygemini"
+temperature = 0.7
+prompt_file = "researcher.md"

@@ -1,0 +1,5 @@
+name = "reviewer"
+primary_bridge = "mylmarena"
+fallback_bridge = "mygemini"
+temperature = 0.1
+prompt_file = "reviewer.md"

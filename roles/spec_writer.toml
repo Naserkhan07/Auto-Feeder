@@ -1,0 +1,5 @@
+name = "spec_writer"
+primary_bridge = "mylmarena"
+fallback_bridge = "mygemini"
+temperature = 0.4
+prompt_file = "spec_writer.md"

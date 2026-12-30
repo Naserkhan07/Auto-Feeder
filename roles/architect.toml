@@ -1,0 +1,5 @@
+name = "architect"
+primary_bridge = "mylmarena"
+fallback_bridge = "mygemini"
+temperature = 0.2
+prompt_file = "architect.md"

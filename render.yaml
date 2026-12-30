@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: multi-agent-factory
+    runtime: image
+    plan: free
+    image:
+      url: ghcr.io/naserkhan07/multi-agent-factory:latest
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: MYGEMINI_URL
+        value: https://mygemini-i7kw.onrender.com/v1
+      - key: MYGEMINI_MODEL
+        value: gemini-3.8-flash
+      - key: MYLMARENA_URL
+        value: https://mylmarena.onrender.com/v1
+      - key: MYLMARENA_MODEL
+        value: claude-sonnet-5-5-high
+      - key: GITHUB_OWNER
+        value: Naserkhan07
+      - key: CONTROL_REPO
+        value: multi-agent-factory
+      - key: VERCEL_TEAM_SLUG
+        value: naser-c853
+      - key: MYGEMINI_KEY
+        sync: false
+      - key: MYLMARENA_KEY
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: VERCEL_TOKEN
+        sync: false
+      - key: AGENT_SECRET
+        sync: false

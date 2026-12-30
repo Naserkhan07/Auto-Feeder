@@ -1,0 +1,5 @@
+name = "builder"
+primary_bridge = "mygemini"
+fallback_bridge = "mylmarena"
+temperature = 0.2
+prompt_file = "builder.md"
