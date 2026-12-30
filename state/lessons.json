@@ -19,5 +19,12 @@
     "category": "pipeline_failure",
     "lesson": "All bridges exhausted for role 'researcher': mylmarena (attempt 1): HTTP 502 Bad Gateway: {\"error\":{\"message\":\"Arena HTTP 400: {\\\"error\\\":\\\"Selected model is not available for user selection\\\"}\",\"resolved_model\":\"claude-sonnet-5-5-high\",\"ty",
     "recorded_at": "2026-12-30T12:30:36.590821370Z"
+  },
+  {
+    "repo_name": "uninitialized",
+    "track": "hiring_infra",
+    "category": "pipeline_failure",
+    "lesson": "All bridges exhausted for role 'researcher': mylmarena (attempt 1): HTTP 502 Bad Gateway: {\"error\":{\"message\":\"Arena HTTP 400: {\\\"error\\\":\\\"Chosen Model(s) are no longer available\\\",\\\"modelIds\\\":[\\\"01a1efe9-cc5c-7814-9a3d-ac4a3ee43b65\\\"]}\",",
+    "recorded_at": "2026-12-30T12:37:37.854100314Z"
   }
 ]
