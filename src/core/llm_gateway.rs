@@ -41,6 +41,16 @@ struct MessageContent {
     content: Option<String>,
 }
 
+#[derive(Deserialize)]
+struct ModelsListResp {
+    data: Vec<ModelEntry>,
+}
+
+#[derive(Deserialize)]
+struct ModelEntry {
+    id: String,
+}
+
 pub struct LlmGateway {
     http: Client,
     config: AppConfig,
@@ -78,6 +88,82 @@ impl LlmGateway {
         out
     }
 
+    /// Walks all Arena text/coding models in priority order using explicit else-if fallbacks,
+    /// then queries /v1/models for any remaining live catalog entries if needed.
+    async fn next_lmarena_model(&self, bridge: &BridgeConfig, tried: &[String]) -> Option<String> {
+        let has_tried = |m: &str| tried.iter().any(|t| t == m);
+
+        if !has_tried("deepseek-v4.1-flash-max") {
+            return Some("deepseek-v4.1-flash-max".to_string());
+        } else if !has_tried("gpt-6.2-astra-max") {
+            return Some("gpt-6.2-astra-max".to_string());
+        } else if !has_tried("claude-opus-5.5-high") {
+            return Some("claude-opus-5.5-high".to_string());
+        } else if !has_tried("gemini-4-carbon-high") {
+            return Some("gemini-4-carbon-high".to_string());
+        } else if !has_tried("kimi-k3.1-pro-max") {
+            return Some("kimi-k3.1-pro-max".to_string());
+        } else if !has_tried("gpt-6.2-sol-max") {
+            return Some("gpt-6.2-sol-max".to_string());
+        } else if !has_tried("gpt-6.1-terra-max") {
+            return Some("gpt-6.1-terra-max".to_string());
+        } else if !has_tried("gpt-6-luna-max") {
+            return Some("gpt-6-luna-max".to_string());
+        } else if !has_tried("deepseek-v4.1-flash-high") {
+            return Some("deepseek-v4.1-flash-high".to_string());
+        } else if !has_tried("gpt-6.3-astra-medium") {
+            return Some("gpt-6.3-astra-medium".to_string());
+        } else if !has_tried("claude-fable-5.2-high") {
+            return Some("claude-fable-5.2-high".to_string());
+        } else if !has_tried("claude-haiku-5.5-high") {
+            return Some("claude-haiku-5.5-high".to_string());
+        } else if !has_tried("gemini-4-hydrogen-high") {
+            return Some("gemini-4-hydrogen-high".to_string());
+        } else if !has_tried("gemini-4-neon-high") {
+            return Some("gemini-4-neon-high".to_string());
+        } else if !has_tried("gemini-3.8-flash-high") {
+            return Some("gemini-3.8-flash-high".to_string());
+        } else if !has_tried("kimi-k3") {
+            return Some("kimi-k3".to_string());
+        } else if !has_tried("gpt-6.1-terra-low") {
+            return Some("gpt-6.1-terra-low".to_string());
+        } else if !has_tried("gemini-omni-1.2-flash") {
+            return Some("gemini-omni-1.2-flash".to_string());
+        } else if !has_tried("gemini-omni-1.1-flash") {
+            return Some("gemini-omni-1.1-flash".to_string());
+        } else if !has_tried("gemini-omni-flash") {
+            return Some("gemini-omni-flash".to_string());
+        } else if !has_tried("doodlesock-v4.1-flash-high") {
+            return Some("doodlesock-v4.1-flash-high".to_string());
+        } else if !has_tried("claude-opus-5.6") {
+            return Some("claude-opus-5.6".to_string());
+        }
+
+        // Fallback to any remaining non-image/non-audio model in the live /v1/models catalog
+        let url = format!("{}/models", bridge.base_url);
+        let resp = self
+            .http
+            .get(&url)
+            .bearer_auth(&bridge.api_key)
+            .send()
+            .await
+            .ok()?;
+        if !resp.status().is_success() {
+            return None;
+        }
+        let parsed: ModelsListResp = resp.json().await.ok()?;
+        parsed
+            .data
+            .into_iter()
+            .map(|m| m.id)
+            .find(|id| {
+                !has_tried(id)
+                    && !id.contains("image")
+                    && !id.contains("tts")
+                    && !id.contains("whisper")
+            })
+    }
+
     pub async fn complete_text(
         &self,
         role_name: &str,
@@ -93,9 +179,13 @@ impl LlmGateway {
 
         for bridge_id in order {
             let bridge = self.bridge(bridge_id);
-            for attempt in 1..=2 {
+            let mut active_model = bridge.model.clone();
+            let mut tried_models = vec![active_model.clone()];
+            let max_attempts = if bridge_id == BridgeId::MyLmArena { 12 } else { 2 };
+
+            for attempt in 1..=max_attempts {
                 match self
-                    .call_bridge(bridge, temperature, system_prompt, &clean_user)
+                    .call_bridge(bridge, &active_model, temperature, system_prompt, &clean_user)
                     .await
                 {
                     Ok(raw) => {
@@ -104,23 +194,51 @@ impl LlmGateway {
                             info!(
                                 role = role_name,
                                 bridge = bridge.name,
-                                model = %bridge.model,
+                                model = %active_model,
                                 "LLM call succeeded"
                             );
                             return Ok(cleaned);
                         }
-                        errors.push(format!("{} returned empty content", bridge.name));
+                        errors.push(format!("{} [{}] returned empty content", bridge.name, active_model));
                     }
                     Err(err) => {
                         warn!(
                             role = role_name,
                             bridge = bridge.name,
+                            model = %active_model,
                             attempt,
                             error = %err,
                             "Bridge attempt failed"
                         );
-                        errors.push(format!("{} (attempt {}): {}", bridge.name, attempt, err));
-                        sleep(Duration::from_secs(3 * attempt)).await;
+                        errors.push(format!(
+                            "{} [{}] (attempt {}): {}",
+                            bridge.name, active_model, attempt, err
+                        ));
+
+                        if bridge_id == BridgeId::MyLmArena {
+                            if err.contains("Timed out waiting for Chrome Arena worker") {
+                                sleep(Duration::from_secs(3)).await;
+                            }
+                            if let Some(next_model) = self.next_lmarena_model(bridge, &tried_models).await {
+                                warn!(
+                                    bridge = bridge.name,
+                                    failed_model = %active_model,
+                                    next_model = %next_model,
+                                    "Falling back to next Arena model"
+                                );
+                                tried_models.push(next_model.clone());
+                                active_model = next_model;
+                                continue;
+                            }
+                            break;
+                        }
+
+                        let delay = if err.contains("429") {
+                            8 * attempt as u64
+                        } else {
+                            3 * attempt as u64
+                        };
+                        sleep(Duration::from_secs(delay)).await;
                     }
                 }
             }
@@ -164,13 +282,14 @@ impl LlmGateway {
     async fn call_bridge(
         &self,
         bridge: &BridgeConfig,
+        model: &str,
         temperature: f32,
         system_prompt: &str,
         user_prompt: &str,
     ) -> Result<String, String> {
         let url = format!("{}/chat/completions", bridge.base_url);
         let payload = ChatCompletionReq {
-            model: &bridge.model,
+            model,
             temperature,
             messages: vec![
                 ChatMsg {

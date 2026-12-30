@@ -16,7 +16,7 @@ services:
       - key: MYLMARENA_URL
         value: https://mylmarena.onrender.com/v1
       - key: MYLMARENA_MODEL
-        value: claude-sonnet-5-5-high
+        value: deepseek-v4.1-flash-max
       - key: GITHUB_OWNER
         value: Naserkhan07
       - key: CONTROL_REPO

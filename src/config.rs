@@ -64,7 +64,7 @@ impl AppConfig {
                     .to_string(),
                 api_key: req_secret("MYLMARENA_KEY")?,
                 model: env::var("MYLMARENA_MODEL")
-                    .unwrap_or_else(|_| "claude-sonnet-5-5-high".to_string())
+                    .unwrap_or_else(|_| "deepseek-v4.1-flash-max".to_string())
                     .trim()
                     .to_string(),
             },

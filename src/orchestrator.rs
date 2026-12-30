@@ -116,9 +116,21 @@ impl Orchestrator {
             }
         }
         if opts.resume_latest {
-            if let Some(loaded) = self.github.load_checkpoint(None).await {
+            if let Some(mut loaded) = self.github.load_checkpoint(None).await {
                 if loaded.stage != BuildStage::Deployed {
-                    info!(run_id = %loaded.run_id, "Resumed incomplete latest checkpoint");
+                    if loaded.stage == BuildStage::Failed {
+                        loaded.stage = if loaded.architecture.is_some() {
+                            BuildStage::Architected
+                        } else if loaded.spec_md.is_some() {
+                            BuildStage::Specified
+                        } else if loaded.research.is_some() {
+                            BuildStage::Researched
+                        } else {
+                            BuildStage::Initialized
+                        };
+                        loaded.error_reason = None;
+                    }
+                    info!(run_id = %loaded.run_id, stage = ?loaded.stage, "Resumed incomplete latest checkpoint");
                     return loaded;
                 }
             }
