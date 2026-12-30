@@ -9,6 +9,10 @@ use tracing::{info, warn};
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum BridgeId {
+    Groq,
+    OpenRouter,
+    OpenCode,
+    KiloCode,
     MyGemini,
     MyLmArena,
 }
@@ -41,16 +45,6 @@ struct MessageContent {
     content: Option<String>,
 }
 
-#[derive(Deserialize)]
-struct ModelsListResp {
-    data: Vec<ModelEntry>,
-}
-
-#[derive(Deserialize)]
-struct ModelEntry {
-    id: String,
-}
-
 pub struct LlmGateway {
     http: Client,
     config: AppConfig,
@@ -73,6 +67,10 @@ impl LlmGateway {
 
     fn bridge(&self, id: BridgeId) -> &BridgeConfig {
         match id {
+            BridgeId::Groq => &self.config.groq,
+            BridgeId::OpenRouter => &self.config.openrouter,
+            BridgeId::OpenCode => &self.config.opencode,
+            BridgeId::KiloCode => &self.config.kilocode,
             BridgeId::MyGemini => &self.config.mygemini,
             BridgeId::MyLmArena => &self.config.mylmarena,
         }
@@ -88,80 +86,65 @@ impl LlmGateway {
         out
     }
 
-    /// Walks all Arena text/coding models in priority order using explicit else-if fallbacks,
-    /// then queries /v1/models for any remaining live catalog entries if needed.
-    async fn next_lmarena_model(&self, bridge: &BridgeConfig, tried: &[String]) -> Option<String> {
-        let has_tried = |m: &str| tried.iter().any(|t| t == m);
+    fn is_flagship_model(model: &str) -> bool {
+        let lower = model.to_ascii_lowercase();
+        let banned = [
+            "mini", "nano", "lite", "haiku", "small", "tiny", "instant", "-low",
+            "8b", "7b", "3b", "9b", "14b", "20b", "24b", "27b", "32b",
+            "gemma", "whisper", "tts", "image", "embed", "guard", ":batch",
+        ];
+        !banned.iter().any(|b| lower.contains(b))
+    }
 
-        if !has_tried("deepseek-v4.1-flash-max") {
-            return Some("deepseek-v4.1-flash-max".to_string());
-        } else if !has_tried("gpt-6.2-astra-max") {
-            return Some("gpt-6.2-astra-max".to_string());
-        } else if !has_tried("claude-opus-5.5-high") {
-            return Some("claude-opus-5.5-high".to_string());
-        } else if !has_tried("gemini-4-carbon-high") {
-            return Some("gemini-4-carbon-high".to_string());
-        } else if !has_tried("kimi-k3.1-pro-max") {
-            return Some("kimi-k3.1-pro-max".to_string());
-        } else if !has_tried("gpt-6.2-sol-max") {
-            return Some("gpt-6.2-sol-max".to_string());
-        } else if !has_tried("gpt-6.1-terra-max") {
-            return Some("gpt-6.1-terra-max".to_string());
-        } else if !has_tried("gpt-6-luna-max") {
-            return Some("gpt-6-luna-max".to_string());
-        } else if !has_tried("deepseek-v4.1-flash-high") {
-            return Some("deepseek-v4.1-flash-high".to_string());
-        } else if !has_tried("gpt-6.3-astra-medium") {
-            return Some("gpt-6.3-astra-medium".to_string());
-        } else if !has_tried("claude-fable-5.2-high") {
-            return Some("claude-fable-5.2-high".to_string());
-        } else if !has_tried("claude-haiku-5.5-high") {
-            return Some("claude-haiku-5.5-high".to_string());
-        } else if !has_tried("gemini-4-hydrogen-high") {
-            return Some("gemini-4-hydrogen-high".to_string());
-        } else if !has_tried("gemini-4-neon-high") {
-            return Some("gemini-4-neon-high".to_string());
-        } else if !has_tried("gemini-3.8-flash-high") {
-            return Some("gemini-3.8-flash-high".to_string());
-        } else if !has_tried("kimi-k3") {
-            return Some("kimi-k3".to_string());
-        } else if !has_tried("gpt-6.1-terra-low") {
-            return Some("gpt-6.1-terra-low".to_string());
-        } else if !has_tried("gemini-omni-1.2-flash") {
-            return Some("gemini-omni-1.2-flash".to_string());
-        } else if !has_tried("gemini-omni-1.1-flash") {
-            return Some("gemini-omni-1.1-flash".to_string());
-        } else if !has_tried("gemini-omni-flash") {
-            return Some("gemini-omni-flash".to_string());
-        } else if !has_tried("doodlesock-v4.1-flash-high") {
-            return Some("doodlesock-v4.1-flash-high".to_string());
-        } else if !has_tried("claude-opus-5.6") {
-            return Some("claude-opus-5.6".to_string());
+    fn flagship_models(&self, bridge_id: BridgeId, bridge: &BridgeConfig) -> Vec<String> {
+        let mut list = Vec::new();
+        if !bridge.model.is_empty() && Self::is_flagship_model(&bridge.model) {
+            list.push(bridge.model.clone());
         }
 
-        // Fallback to any remaining non-image/non-audio model in the live /v1/models catalog
-        let url = format!("{}/models", bridge.base_url);
-        let resp = self
-            .http
-            .get(&url)
-            .bearer_auth(&bridge.api_key)
-            .send()
-            .await
-            .ok()?;
-        if !resp.status().is_success() {
-            return None;
+        let defaults: &[&str] = match bridge_id {
+            BridgeId::Groq => &[
+                "openai/gpt-oss-120b",
+            ],
+            BridgeId::OpenRouter => &[
+                "anthropic/claude-opus-5.6",
+                "anthropic/claude-sonnet-5.6",
+                "openai/gpt-5.6-terra-pro",
+                "openai/gpt-5.6-luna-pro",
+                "openai/gpt-5.6-sol-pro",
+                "openai/gpt-5.6-cyber",
+            ],
+            BridgeId::OpenCode => &[
+                "claude-opus-5-6",
+                "gpt-6.3-astra",
+                "gpt-5.3-codex",
+                "kimi-k3.1-pro",
+                "qwen3.8-max",
+                "deepseek-v4-pro",
+            ],
+            BridgeId::KiloCode => &[
+                "anthropic/claude-opus-5.6",
+                "openai/gpt-6.3-astra",
+                "anthropic/claude-sonnet-5.6",
+                "prime-intellect/intellect-4:free",
+                "kilo-auto/free",
+            ],
+            BridgeId::MyGemini => &[],
+            BridgeId::MyLmArena => &[
+                "deepseek-v4.1-flash-max",
+                "gpt-6.2-astra-max",
+                "claude-opus-5.5-high",
+                "gemini-4-carbon-high",
+                "kimi-k3.1-pro-max",
+            ],
+        };
+
+        for m in defaults {
+            if Self::is_flagship_model(m) && !list.iter().any(|x| x == m) {
+                list.push((*m).to_string());
+            }
         }
-        let parsed: ModelsListResp = resp.json().await.ok()?;
-        parsed
-            .data
-            .into_iter()
-            .map(|m| m.id)
-            .find(|id| {
-                !has_tried(id)
-                    && !id.contains("image")
-                    && !id.contains("tts")
-                    && !id.contains("whisper")
-            })
+        list
     }
 
     pub async fn complete_text(
@@ -174,18 +157,32 @@ impl LlmGateway {
         user_prompt: &str,
     ) -> Result<String, String> {
         let clean_user = self.scrub_secrets(user_prompt);
-        let order = [primary, fallback];
+        let order = if primary == fallback {
+            vec![primary]
+        } else {
+            vec![primary, fallback]
+        };
         let mut errors = Vec::new();
 
         for bridge_id in order {
             let bridge = self.bridge(bridge_id);
-            let mut active_model = bridge.model.clone();
-            let mut tried_models = vec![active_model.clone()];
-            let max_attempts = if bridge_id == BridgeId::MyLmArena { 12 } else { 2 };
+            let models = self.flagship_models(bridge_id, bridge);
 
-            for attempt in 1..=max_attempts {
+            if models.is_empty() {
+                errors.push(format!("{}: no flagship models configured", bridge.name));
+                continue;
+            }
+
+            // Skip OpenCode immediately if no API key is configured
+            if bridge_id == BridgeId::OpenCode && bridge.api_key.is_empty() {
+                errors.push("opencode: OPENCODE_KEY not set, failing over".to_string());
+                continue;
+            }
+
+            for (idx, model) in models.iter().enumerate() {
+                let attempt = idx + 1;
                 match self
-                    .call_bridge(bridge, &active_model, temperature, system_prompt, &clean_user)
+                    .call_bridge(bridge, model, temperature, system_prompt, &clean_user)
                     .await
                 {
                     Ok(raw) => {
@@ -194,50 +191,43 @@ impl LlmGateway {
                             info!(
                                 role = role_name,
                                 bridge = bridge.name,
-                                model = %active_model,
+                                model = %model,
                                 "LLM call succeeded"
                             );
                             return Ok(cleaned);
                         }
-                        errors.push(format!("{} [{}] returned empty content", bridge.name, active_model));
+                        errors.push(format!("{} [{}] returned empty content", bridge.name, model));
                     }
                     Err(err) => {
                         warn!(
                             role = role_name,
                             bridge = bridge.name,
-                            model = %active_model,
+                            model = %model,
                             attempt,
                             error = %err,
                             "Bridge attempt failed"
                         );
                         errors.push(format!(
                             "{} [{}] (attempt {}): {}",
-                            bridge.name, active_model, attempt, err
+                            bridge.name, model, attempt, err
                         ));
 
-                        if bridge_id == BridgeId::MyLmArena {
-                            if err.contains("Timed out waiting for Chrome Arena worker") {
-                                sleep(Duration::from_secs(3)).await;
-                            }
-                            if let Some(next_model) = self.next_lmarena_model(bridge, &tried_models).await {
-                                warn!(
-                                    bridge = bridge.name,
-                                    failed_model = %active_model,
-                                    next_model = %next_model,
-                                    "Falling back to next Arena model"
-                                );
-                                tried_models.push(next_model.clone());
-                                active_model = next_model;
-                                continue;
-                            }
+                        // Fail over immediately if OpenCode has no billing balance or CLI limit
+                        if bridge_id == BridgeId::OpenCode
+                            && (err.contains("billed from your") || err.contains("FreeUsageLimitError"))
+                        {
                             break;
                         }
 
-                        let delay = if err.contains("429") {
-                            8 * attempt as u64
-                        } else {
-                            3 * attempt as u64
-                        };
+                        // Advance immediately on 401 when Kilo runs without an API key
+                        if bridge_id == BridgeId::KiloCode
+                            && bridge.api_key.is_empty()
+                            && err.contains("401")
+                        {
+                            continue;
+                        }
+
+                        let delay = if err.contains("429") { 6 } else { 2 };
                         sleep(Duration::from_secs(delay)).await;
                     }
                 }
@@ -303,11 +293,12 @@ impl LlmGateway {
             ],
         };
 
-        let resp = self
-            .http
-            .post(&url)
-            .bearer_auth(&bridge.api_key)
-            .json(&payload)
+        let mut req = self.http.post(&url).json(&payload);
+        if !bridge.api_key.is_empty() {
+            req = req.bearer_auth(&bridge.api_key);
+        }
+
+        let resp = req
             .send()
             .await
             .map_err(|e| format!("HTTP transport error: {e}"))?;

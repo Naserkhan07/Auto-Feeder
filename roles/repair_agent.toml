@@ -1,5 +1,5 @@
 name = "repair_agent"
 primary_bridge = "mygemini"
-fallback_bridge = "mylmarena"
+fallback_bridge = "openrouter"
 temperature = 0.1
 prompt_file = "repair_agent.md"

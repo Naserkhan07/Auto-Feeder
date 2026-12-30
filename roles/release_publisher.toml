@@ -1,5 +1,5 @@
 name = "release_publisher"
-primary_bridge = "mygemini"
-fallback_bridge = "mylmarena"
+primary_bridge = "openrouter"
+fallback_bridge = "groq"
 temperature = 0.3
 prompt_file = "release_publisher.md"

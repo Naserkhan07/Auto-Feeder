@@ -1,5 +1,5 @@
 name = "spec_writer"
-primary_bridge = "mylmarena"
-fallback_bridge = "mygemini"
+primary_bridge = "openrouter"
+fallback_bridge = "groq"
 temperature = 0.4
 prompt_file = "spec_writer.md"

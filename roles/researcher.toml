@@ -1,5 +1,5 @@
 name = "researcher"
-primary_bridge = "mylmarena"
-fallback_bridge = "mygemini"
+primary_bridge = "groq"
+fallback_bridge = "openrouter"
 temperature = 0.7
 prompt_file = "researcher.md"

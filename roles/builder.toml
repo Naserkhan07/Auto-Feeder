@@ -1,5 +1,5 @@
 name = "builder"
 primary_bridge = "mygemini"
-fallback_bridge = "mylmarena"
+fallback_bridge = "openrouter"
 temperature = 0.2
 prompt_file = "builder.md"

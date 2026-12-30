@@ -1,5 +1,5 @@
 name = "reviewer"
-primary_bridge = "mylmarena"
-fallback_bridge = "mygemini"
+primary_bridge = "kilocode"
+fallback_bridge = "openrouter"
 temperature = 0.1
 prompt_file = "reviewer.md"

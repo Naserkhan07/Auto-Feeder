@@ -9,23 +9,41 @@ services:
     envVars:
       - key: PORT
         value: "8080"
+      - key: GROQ_URL
+        value: https://api.groq.com/openai/v1
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: OPENROUTER_URL
+        value: https://openrouter.ai/api/v1
+      - key: OPENROUTER_MODEL
+        value: anthropic/claude-opus-5.6
+      - key: OPENCODE_URL
+        value: https://opencode.ai/zen/v1
+      - key: OPENCODE_MODEL
+        value: claude-opus-5-6
+      - key: KILOCODE_URL
+        value: https://api.kilo.ai/api/gateway
+      - key: KILOCODE_MODEL
+        value: anthropic/claude-opus-5.6
       - key: MYGEMINI_URL
         value: https://mygemini-i7kw.onrender.com/v1
       - key: MYGEMINI_MODEL
         value: gemini-3.8-flash
-      - key: MYLMARENA_URL
-        value: https://mylmarena.onrender.com/v1
-      - key: MYLMARENA_MODEL
-        value: deepseek-v4.1-flash-max
       - key: GITHUB_OWNER
         value: Naserkhan07
       - key: CONTROL_REPO
         value: Auto-Feeder
       - key: VERCEL_TEAM_SLUG
         value: naser-c853
-      - key: MYGEMINI_KEY
+      - key: GROQ_KEY
         sync: false
-      - key: MYLMARENA_KEY
+      - key: OPENROUTER_KEY
+        sync: false
+      - key: OPENCODE_KEY
+        sync: false
+      - key: KILOCODE_KEY
+        sync: false
+      - key: MYGEMINI_KEY
         sync: false
       - key: GITHUB_TOKEN
         sync: false

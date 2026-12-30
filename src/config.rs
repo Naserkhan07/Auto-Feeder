@@ -13,6 +13,10 @@ pub struct AppConfig {
     pub port: u16,
     pub self_url: Option<String>,
     pub agent_secret: String,
+    pub groq: BridgeConfig,
+    pub openrouter: BridgeConfig,
+    pub opencode: BridgeConfig,
+    pub kilocode: BridgeConfig,
     pub mygemini: BridgeConfig,
     pub mylmarena: BridgeConfig,
     pub github_owner: String,
@@ -32,6 +36,13 @@ impl AppConfig {
                 .ok_or_else(|| format!("Missing or empty required environment variable: {key}"))
         };
 
+        let opt_secret = |key: &str| -> String {
+            env::var(key)
+                .ok()
+                .map(|v| v.chars().filter(|c| !c.is_whitespace()).collect::<String>())
+                .unwrap_or_default()
+        };
+
         Ok(Self {
             port: env::var("PORT")
                 .ok()
@@ -42,6 +53,58 @@ impl AppConfig {
                 .map(|u| u.trim().trim_end_matches('/').to_string())
                 .filter(|u| !u.is_empty()),
             agent_secret: req_secret("AGENT_SECRET")?,
+            groq: BridgeConfig {
+                name: "groq",
+                base_url: env::var("GROQ_URL")
+                    .unwrap_or_else(|_| "https://api.groq.com/openai/v1".to_string())
+                    .trim()
+                    .trim_end_matches('/')
+                    .to_string(),
+                api_key: req_secret("GROQ_KEY")?,
+                model: env::var("GROQ_MODEL")
+                    .unwrap_or_else(|_| "openai/gpt-oss-120b".to_string())
+                    .trim()
+                    .to_string(),
+            },
+            openrouter: BridgeConfig {
+                name: "openrouter",
+                base_url: env::var("OPENROUTER_URL")
+                    .unwrap_or_else(|_| "https://openrouter.ai/api/v1".to_string())
+                    .trim()
+                    .trim_end_matches('/')
+                    .to_string(),
+                api_key: req_secret("OPENROUTER_KEY")?,
+                model: env::var("OPENROUTER_MODEL")
+                    .unwrap_or_else(|_| "anthropic/claude-opus-5.6".to_string())
+                    .trim()
+                    .to_string(),
+            },
+            opencode: BridgeConfig {
+                name: "opencode",
+                base_url: env::var("OPENCODE_URL")
+                    .unwrap_or_else(|_| "https://opencode.ai/zen/v1".to_string())
+                    .trim()
+                    .trim_end_matches('/')
+                    .to_string(),
+                api_key: opt_secret("OPENCODE_KEY"),
+                model: env::var("OPENCODE_MODEL")
+                    .unwrap_or_else(|_| "claude-opus-5-6".to_string())
+                    .trim()
+                    .to_string(),
+            },
+            kilocode: BridgeConfig {
+                name: "kilocode",
+                base_url: env::var("KILOCODE_URL")
+                    .unwrap_or_else(|_| "https://api.kilo.ai/api/gateway".to_string())
+                    .trim()
+                    .trim_end_matches('/')
+                    .to_string(),
+                api_key: opt_secret("KILOCODE_KEY"),
+                model: env::var("KILOCODE_MODEL")
+                    .unwrap_or_else(|_| "anthropic/claude-opus-5.6".to_string())
+                    .trim()
+                    .to_string(),
+            },
             mygemini: BridgeConfig {
                 name: "mygemini",
                 base_url: env::var("MYGEMINI_URL")
@@ -62,7 +125,7 @@ impl AppConfig {
                     .trim()
                     .trim_end_matches('/')
                     .to_string(),
-                api_key: req_secret("MYLMARENA_KEY")?,
+                api_key: opt_secret("MYLMARENA_KEY"),
                 model: env::var("MYLMARENA_MODEL")
                     .unwrap_or_else(|_| "deepseek-v4.1-flash-max".to_string())
                     .trim()
@@ -86,12 +149,19 @@ impl AppConfig {
     }
 
     pub fn known_secrets(&self) -> Vec<&str> {
-        vec![
+        [
             self.agent_secret.as_str(),
+            self.groq.api_key.as_str(),
+            self.openrouter.api_key.as_str(),
+            self.opencode.api_key.as_str(),
+            self.kilocode.api_key.as_str(),
             self.mygemini.api_key.as_str(),
             self.mylmarena.api_key.as_str(),
             self.github_token.as_str(),
             self.vercel_token.as_str(),
         ]
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect()
     }
 }

@@ -1,5 +1,5 @@
 name = "architect"
-primary_bridge = "mylmarena"
-fallback_bridge = "mygemini"
+primary_bridge = "opencode"
+fallback_bridge = "openrouter"
 temperature = 0.2
 prompt_file = "architect.md"
