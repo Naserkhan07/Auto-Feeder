@@ -26,5 +26,12 @@
     "category": "pipeline_failure",
     "lesson": "All bridges exhausted for role 'researcher': mylmarena (attempt 1): HTTP 502 Bad Gateway: {\"error\":{\"message\":\"Arena HTTP 400: {\\\"error\\\":\\\"Chosen Model(s) are no longer available\\\",\\\"modelIds\\\":[\\\"01a1efe9-cc5c-7814-9a3d-ac4a3ee43b65\\\"]}\",",
     "recorded_at": "2026-12-30T12:37:37.854100314Z"
+  },
+  {
+    "repo_name": "incident-interview-bench",
+    "track": "hiring_infra",
+    "category": "pipeline_failure",
+    "lesson": "All bridges exhausted for role 'architect': mylmarena [deepseek-v4.1-flash-max] (attempt 1): HTTP 403 Forbidden: <!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, i",
+    "recorded_at": "2026-12-30T12:47:33.945380928Z"
   }
 ]
