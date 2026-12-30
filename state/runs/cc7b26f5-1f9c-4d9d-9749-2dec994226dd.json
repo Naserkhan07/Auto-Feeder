@@ -1,0 +1,32 @@
+{
+  "run_id": "cc7b26f5-1f9c-4d9d-9749-2dec994226dd",
+  "repo_name": "incident-interview-bench",
+  "track": "hiring_infra",
+  "stage": "researched",
+  "retries": {},
+  "research": {
+    "track": "hiring_infra",
+    "repo_name": "incident-interview-bench",
+    "title": "IncidentBench: Systems Debugging Interview Sandbox",
+    "tagline": "Interactive production outage sandbox for evaluating senior and staff engineers on live systems triage, telemetry analysis, and mitigation trade-offs.",
+    "problem_statement": "Engineering teams struggle to evaluate real-world production debugging and operational maturity in Senior and Staff engineering candidates, relying on synthetic LeetCode problems or hand-wavy whiteboard architectural discussions that fail to predict performance during real outages.",
+    "target_users": "Engineering hiring managers, SRE leads, and technical interview committees hiring Senior, Staff, and Principal Infrastructure/Backend Engineers.",
+    "core_features": [
+      "Deterministic Distributed Outage Scenarios: Pre-configured, zero-backend production failure modes (e.g., database connection pool exhaustion, cascading Kafka rebalance storms, and cache invalidation stampedes) with synchronous log streams and metric playback.",
+      "In-Browser Diagnostic Terminal & Metric Telemetry: Functional simulated shell supporting diagnostic commands (kubectl, curl, grep, psql, top) paired with reactive time-series charts visualizing latency, error rates, and CPU saturation.",
+      "Interactive Mitigation Dispatcher: Realistic runbook intervention panel (canary rollback, traffic throttling, replica scale-up, connection resets) that deterministically updates system vitals and simulates operational blast radius.",
+      "Staff+ Competency Scoring & Timeline Playback: Automated audit trail tracking candidate investigative paths, hypothesis validation efficiency, time-to-containment (MTTC), and post-mortem RCA documentation against standardized Senior/Staff rubrics."
+    ],
+    "differentiator": "Unlike static coding tests or subjective whiteboard diagrams, it provides a turnkey, fully client-side production incident flight simulator that measures live operational intuition, telemetry literacy, and mitigation trade-offs without requiring live cloud infrastructure."
+  },
+  "spec_md": null,
+  "architecture": null,
+  "files": {},
+  "symbol_table": "",
+  "last_ci_log": null,
+  "demo_gif_committed": false,
+  "live_url": null,
+  "release_video_url": null,
+  "error_reason": null,
+  "updated_at": "2026-12-30T12:45:57.642801944Z"
+}
