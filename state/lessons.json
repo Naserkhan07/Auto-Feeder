@@ -5,5 +5,12 @@
     "category": "pipeline_failure",
     "lesson": "All bridges exhausted for role 'researcher': mylmarena (attempt 1): HTTP 502 Bad Gateway: {\"error\":{\"message\":\"Timed out waiting for Chrome Arena worker. Keep https://arena.ai/chat open in Chrome.\",\"resolved_model\":\"claude-sonnet-5-5-high\",",
     "recorded_at": "2026-12-30T12:24:02.105914165Z"
+  },
+  {
+    "repo_name": "uninitialized",
+    "track": "hiring_infra",
+    "category": "pipeline_failure",
+    "lesson": "Missing ResearchBrief in state",
+    "recorded_at": "2026-12-30T12:25:16.978340379Z"
   }
 ]
