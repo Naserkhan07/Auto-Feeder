@@ -13,6 +13,6 @@
   "demo_gif_committed": false,
   "live_url": null,
   "release_video_url": null,
-  "error_reason": "All bridges exhausted for role 'researcher': mylmarena (attempt 1): HTTP 502 Bad Gateway: {\"error\":{\"message\":\"Timed out waiting for Chrome Arena worker. Keep https://arena.ai/chat open in Chrome.\",\"resolved_model\":\"claude-sonnet-5-5-high\",\"type\":\"arena_bridge_error\"}} | mylmarena (attempt 2): HTTP 502 Bad Gateway: {\"error\":{\"message\":\"Timed out waiting for Chrome Arena worker. Keep https://arena.ai/chat open in Chrome.\",\"resolved_model\":\"claude-sonnet-5-5-high\",\"type\":\"arena_bridge_error\"}} | mygemini (attempt 1): HTTP 502 Bad Gateway: {\"error\":{\"message\":\"Gemini HTTP 429 Too Many Requests: <!DOCTYPE html PUBLIC \\\"-//W3C//DTD HTML 4.01 Transitional//EN\\\">\\n<html>\\n<head><meta http-equiv=\\\"content-type\\\" content=\\\"text/html; charset=utf-8\\\"><meta name=\\\"viewport\\\" content= | mygemini (attempt 2): HTTP 502 Bad Gateway: {\"error\":{\"message\":\"Gemini HTTP 429 Too Many Requests: <!DOCTYPE html PUBLIC \\\"-//W3C//DTD HTML 4.01 Transitional//EN\\\">\\n<html>\\n<head><meta http-equiv=\\\"content-type\\\" content=\\\"text/html; charset=utf-8\\\"><meta name=\\\"viewport\\\" content=",
-  "updated_at": "2026-12-30T12:23:58.924602062Z"
+  "error_reason": "Missing ResearchBrief in state",
+  "updated_at": "2026-12-30T12:25:13.460589047Z"
 }
