@@ -2,7 +2,7 @@
   "run_id": "cc7b26f5-1f9c-4d9d-9749-2dec994226dd",
   "repo_name": "incident-interview-bench",
   "track": "hiring_infra",
-  "stage": "reviewed",
+  "stage": "ci_dispatched",
   "retries": {
     "review_repair": 2
   },
@@ -277,5 +277,5 @@
   "live_url": null,
   "release_video_url": null,
   "error_reason": null,
-  "updated_at": "2026-12-31T08:31:48.057810615Z"
+  "updated_at": "2026-12-31T08:32:01.357041169Z"
 }
