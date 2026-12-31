@@ -47,5 +47,12 @@
     "category": "pipeline_failure",
     "lesson": "JSON parse error in role 'builder': EOF while parsing a string at line 6 column 2408. Preview: {\n  \"src/types/incident.ts\": \"export type ScenarioId =\\n  | \\\"scenario-db-pool-exhaustion\\\"\\n  | \\\"scenario-kafka-rebalance\\\"\\n  | \\\"scenario-cac",
     "recorded_at": "2026-12-31T05:19:27.269681302Z"
+  },
+  {
+    "repo_name": "incident-interview-bench",
+    "track": "hiring_infra",
+    "category": "pipeline_failure",
+    "lesson": "All bridges exhausted for role 'builder': mygemini: no flagship models configured | openrouter [openai/gpt-5.6-luna-pro] (attempt 1): HTTP 402 Payment Required: {\"error\":{\"message\":\"This request would exceed your available credits given you",
+    "recorded_at": "2026-12-31T05:37:21.193409789Z"
   }
 ]
