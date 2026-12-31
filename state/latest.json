@@ -2,10 +2,10 @@
   "run_id": "cc7b26f5-1f9c-4d9d-9749-2dec994226dd",
   "repo_name": "incident-interview-bench",
   "track": "hiring_infra",
-  "stage": {
-    "built_wave": 2
+  "stage": "failed",
+  "retries": {
+    "review_repair": 1
   },
-  "retries": {},
   "research": {
     "track": "hiring_infra",
     "repo_name": "incident-interview-bench",
@@ -275,6 +275,6 @@
   "demo_gif_committed": false,
   "live_url": null,
   "release_video_url": null,
-  "error_reason": null,
-  "updated_at": "2026-12-31T07:45:53.818931298Z"
+  "error_reason": "JSON parse error in role 'repair_agent' (attempt 2/2): control character (\\u0000-\\u001F) found while parsing a string at line 3 column 0. Preview: {\n  \"src/App.tsx\": \"import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';\n\n// Types\nimport {\n  IncidentState,\n  IncidentScenario,\n  ServiceDefinition,\n  TelemetrySeries,\n  LogEntry,\n  AuditEvent,\n  MitigationAction,\n  MitigationEffect,\n  ScenarioCurve,\n  CurveParams,\n  Gr",
+  "updated_at": "2026-12-31T07:49:09.464763141Z"
 }
