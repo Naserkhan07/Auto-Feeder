@@ -55,7 +55,7 @@ pub struct LlmGateway {
 impl LlmGateway {
     pub fn new(config: AppConfig) -> Self {
         let http = Client::builder()
-            .timeout(Duration::from_secs(60))
+            .timeout(Duration::from_secs(180))
             .build()
             .expect("Failed to initialize LLM gateway HTTP client");
 
