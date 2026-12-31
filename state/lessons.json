@@ -75,5 +75,12 @@
     "category": "pipeline_failure",
     "lesson": "JSON parse error in role 'builder' (attempt 2/2): EOF while parsing a string at line 5 column 13803. Preview: {\n  \"src/data/scenarioCatalog.ts\": \"import type { Scenario, MitigationAction, ServiceTopologyNode, TelemetryBaseline } from '../ty",
     "recorded_at": "2026-12-31T07:09:13.863519887Z"
+  },
+  {
+    "repo_name": "incident-interview-bench",
+    "track": "hiring_infra",
+    "category": "pipeline_failure",
+    "lesson": "JSON parse error in role 'builder' (attempt 2/2): EOF while parsing a string at line 5 column 16652. Preview: {\n  \"src/data/scenarioCatalog.ts\": \"import type { Scenario, MitigationAction, TelemetryVector, ServiceTopologyNode } from '../type",
+    "recorded_at": "2026-12-31T07:13:30.045429368Z"
   }
 ]
