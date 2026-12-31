@@ -2,7 +2,7 @@
   "run_id": "cc7b26f5-1f9c-4d9d-9749-2dec994226dd",
   "repo_name": "incident-interview-bench",
   "track": "hiring_infra",
-  "stage": "failed",
+  "stage": "reviewed",
   "retries": {
     "review_repair": 2
   },
@@ -275,6 +275,6 @@
   "demo_gif_committed": false,
   "live_url": null,
   "release_video_url": null,
-  "error_reason": "All bridges exhausted for role 'repair_agent': mygemini: no flagship models configured | openrouter [nvidia/nemotron-3-ultra-550b-a55b:free] (attempt 1): HTTP 429 Too Many Requests: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit\",\"code\":429,\"metadata\":{\"headers\": | openrouter [particle-ai/particle-1:free] (attempt 2): HTTP 429 Too Many Requests: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit\",\"code\":429,\"metadata\":{\"headers\": | openrouter [nvidia/nemotron-3.5-super-vl:free] (attempt 3): HTTP 429 Too Many Requests: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit\",\"code\":429,\"metadata\":{\"headers\": | openrouter [z-ai/glm-5.3:free] (attempt 4): HTTP 429 Too Many Requests: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit\",\"code\":429,\"metadata\":{\"headers\": | openrouter [openai/gpt-5.6-luna-pro] (attempt 5): HTTP 402 Payment Required: {\"error\":{\"message\":\"This request's maximum cost exceeds your available credits. Add credits, or lower max_tokens or prompt size.\",\"code\":402,\"metadata\":{\"reason\":\"weight_exceeds_budget\",\"limit_source\":\"openrouter_credits\",\"remedy_hint\":\"Ad | openrouter [anthropic/claude-opus-5.6] (attempt 6): HTTP 402 Payment Required: {\"error\":{\"message\":\"This request requires more credits, or fewer max_tokens. You requested up to 4096 tokens, but can only afford 351. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account\",\"code\":402,\"met",
-  "updated_at": "2026-12-31T08:10:46.865554542Z"
+  "error_reason": null,
+  "updated_at": "2026-12-31T08:20:02.511738222Z"
 }
