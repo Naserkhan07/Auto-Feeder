@@ -143,6 +143,7 @@ impl Orchestrator {
                             BuildStage::Initialized
                         };
                         loaded.error_reason = None;
+                        loaded.retries.clear();
                     }
                     info!(run_id = %loaded.run_id, stage = ?loaded.stage, "Resumed incomplete latest checkpoint");
                     return loaded;
@@ -343,7 +344,7 @@ impl Orchestrator {
                     }
                     Err(ci_log) => {
                         state.last_ci_log = Some(ci_log.clone());
-                        if !state.bump_retry("ci_repair", 2) {
+                        if !state.bump_retry("ci_repair", 5) {
                             return Err(format!("CI failed after max retries:\n{ci_log}"));
                         }
                         warn!(repo = %state.repo_name, "CI failed; invoking repair agent");

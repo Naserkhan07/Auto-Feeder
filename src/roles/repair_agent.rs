@@ -115,11 +115,12 @@ async fn select_target_files(
 ) -> Result<Vec<String>, String> {
     let mut detected: BTreeSet<String> = BTreeSet::new();
 
-    for path in files.keys() {
+    for (path, content) in files {
         if path.starts_with(".github/") || path == "SPEC.md" {
             continue;
         }
-        if issues_json.contains(path) || ci_section.contains(path) {
+        let unclosed_braces = content.matches('{').count() != content.matches('}').count();
+        if issues_json.contains(path) || ci_section.contains(path) || unclosed_braces {
             detected.insert(path.clone());
         }
     }
@@ -160,7 +161,7 @@ async fn select_target_files(
         }
     }
 
-    Ok(detected.into_iter().take(16).collect())
+    Ok(detected.into_iter().take(24).collect())
 }
 
 fn parse_path_list(raw: &str) -> Vec<String> {
@@ -238,8 +239,8 @@ fn build_context_bundle(files: &BTreeMap<String, String>, target_path: &str) -> 
     keys.sort_by_key(|p| (repair_priority(p), (*p).clone()));
 
     let mut bundle = String::new();
-    const MAX_TOTAL_CHARS: usize = 45_000;
-    const MAX_SINGLE_FILE_CHARS: usize = 6_000;
+    const MAX_TOTAL_CHARS: usize = 95_000;
+    const MAX_SINGLE_FILE_CHARS: usize = 20_000;
 
     for path in keys {
         if bundle.len() >= MAX_TOTAL_CHARS {

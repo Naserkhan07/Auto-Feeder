@@ -4,4 +4,6 @@ RULES:
 2. When asked to repair a specific file, output ONLY the complete, production-ready UTF-8 source contents for that single file.
 3. Do NOT wrap file contents in JSON and do NOT add explanatory prose before or after the code.
 4. Preserve all required `data-testid` hooks and ensure every import, export, type, and dependency aligns with `package.json` and the current repository files.
-5. Never emit `TODO`, `FIXME`, `...`, or truncated snippets; keep CSS or fixture files concise enough to finish cleanly without hitting output token limits.
+5. Do NOT import third-party packages not present in `package.json` (use built-in Web APIs like `crypto.randomUUID()` instead of `uuid`).
+6. When repairing shared types (`src/types/*.ts`) or data modules (`src/data/*.ts`), export all type aliases, interfaces, and constants expected by `src/engine/*`, `src/components/*`, and `src/App.tsx`.
+7. Never emit `TODO`, `FIXME`, `...`, or truncated snippets; ensure every file (including `.css`) ends cleanly with all braces closed.
