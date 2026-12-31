@@ -46,26 +46,6 @@ struct MessageContent {
     content: Option<String>,
 }
 
-#[derive(Deserialize)]
-struct ModelsListResp {
-    data: Vec<ModelEntry>,
-}
-
-#[derive(Deserialize)]
-struct ModelEntry {
-    id: String,
-    #[serde(default)]
-    pricing: Option<ModelPricing>,
-}
-
-#[derive(Deserialize)]
-struct ModelPricing {
-    #[serde(default)]
-    prompt: Option<String>,
-    #[serde(default)]
-    completion: Option<String>,
-}
-
 pub struct LlmGateway {
     http: Client,
     config: AppConfig,
@@ -75,7 +55,7 @@ pub struct LlmGateway {
 impl LlmGateway {
     pub fn new(config: AppConfig) -> Self {
         let http = Client::builder()
-            .timeout(Duration::from_secs(180))
+            .timeout(Duration::from_secs(60))
             .build()
             .expect("Failed to initialize LLM gateway HTTP client");
 
@@ -117,43 +97,7 @@ impl LlmGateway {
         !banned.iter().any(|b| lower.contains(b))
     }
 
-    async fn fetch_zero_cost_flagships(&self, bridge: &BridgeConfig) -> Vec<String> {
-        let url = format!("{}/models", bridge.base_url);
-        let mut req = self.http.get(&url);
-        if !bridge.api_key.is_empty() {
-            req = req.bearer_auth(&bridge.api_key);
-        }
-        let Ok(resp) = req.send().await else {
-            return Vec::new();
-        };
-        if !resp.status().is_success() {
-            return Vec::new();
-        }
-        let Ok(parsed) = resp.json::<ModelsListResp>().await else {
-            return Vec::new();
-        };
-
-        parsed
-            .data
-            .into_iter()
-            .filter(|m| {
-                let is_free_id = m.id.ends_with(":free") || m.id == "openrouter/free";
-                let is_zero_price = m
-                    .pricing
-                    .as_ref()
-                    .map(|p| {
-                        p.prompt.as_deref() == Some("0")
-                            && p.completion.as_deref() == Some("0")
-                    })
-                    .unwrap_or(false);
-                (is_free_id || is_zero_price) && Self::is_flagship_model(&m.id)
-            })
-            .map(|m| m.id)
-            .take(6)
-            .collect()
-    }
-
-    async fn flagship_models(&self, bridge_id: BridgeId, bridge: &BridgeConfig) -> Vec<String> {
+    fn flagship_models(&self, bridge_id: BridgeId, bridge: &BridgeConfig) -> Vec<String> {
         let mut list = Vec::new();
 
         match bridge_id {
@@ -164,22 +108,17 @@ impl LlmGateway {
                 list.push("openai/gpt-oss-120b".to_string());
             }
             BridgeId::OpenRouter => {
-                // 6 flagship models in priority order + live zero-cost flagships
+                // 6 flagship models: verified zero-cost flagships first, then paid flagships
                 for m in [
+                    "nvidia/nemotron-3-ultra-550b-a55b:free",
+                    "particle-ai/particle-1:free",
+                    "nvidia/nemotron-3.5-super-vl:free",
+                    "z-ai/glm-5.3:free",
                     "openai/gpt-5.6-luna-pro",
-                    "anthropic/claude-sonnet-5.6",
                     "anthropic/claude-opus-5.6",
-                    "openai/gpt-5.6-terra-pro",
-                    "openai/gpt-5.6-sol-pro",
-                    "openrouter/free",
                 ] {
                     if Self::is_flagship_model(m) {
                         list.push(m.to_string());
-                    }
-                }
-                for free_m in self.fetch_zero_cost_flagships(bridge).await {
-                    if !list.iter().any(|x| x == &free_m) {
-                        list.push(free_m);
                     }
                 }
             }
@@ -199,23 +138,44 @@ impl LlmGateway {
                 }
             }
             BridgeId::KiloCode => {
-                // 6 flagship models in priority order
-                for m in [
-                    "anthropic/claude-opus-5.6",
-                    "openai/gpt-6.3-astra",
-                    "anthropic/claude-sonnet-5.6",
-                    "z-ai/glm-5.4",
-                    "prime-intellect/intellect-4:free",
-                    "kilo-auto/free",
-                ] {
+                // 6 flagship models (keyless-compatible first when KILOCODE_KEY is unset)
+                let candidates: &[&str] = if bridge.api_key.is_empty() {
+                    &[
+                        "prime-intellect/intellect-4:free",
+                        "kilo-auto/free",
+                        "recursive/flint-v1.1:free",
+                        "anthropic/claude-opus-5.6",
+                        "openai/gpt-6.3-astra",
+                        "z-ai/glm-5.4",
+                    ]
+                } else {
+                    &[
+                        "anthropic/claude-opus-5.6",
+                        "openai/gpt-6.3-astra",
+                        "anthropic/claude-sonnet-5.6",
+                        "z-ai/glm-5.4",
+                        "prime-intellect/intellect-4:free",
+                        "kilo-auto/free",
+                    ]
+                };
+                for m in candidates {
                     if Self::is_flagship_model(m) {
-                        list.push(m.to_string());
+                        list.push((*m).to_string());
                     }
                 }
             }
             BridgeId::MyGemini => {
                 if !bridge.model.is_empty() && Self::is_flagship_model(&bridge.model) {
                     list.push(bridge.model.clone());
+                }
+                for m in [
+                    "gemini-4-carbon-high",
+                    "gemini-3.8-flash",
+                    "gemini-2.5-pro",
+                ] {
+                    if Self::is_flagship_model(m) {
+                        list.push(m.to_string());
+                    }
                 }
             }
             BridgeId::MyLmArena => {
@@ -258,7 +218,7 @@ impl LlmGateway {
 
         for bridge_id in order {
             let bridge = self.bridge(bridge_id);
-            let models = self.flagship_models(bridge_id, bridge).await;
+            let models = self.flagship_models(bridge_id, bridge);
 
             if models.is_empty() {
                 errors.push(format!("{}: no flagship models configured", bridge.name));
@@ -303,12 +263,16 @@ impl LlmGateway {
                             bridge.name, model, attempt, err
                         ));
 
-                        // Advance immediately across the 6-model chain on 401/402/404
-                        if err.contains("401") || err.contains("402") || err.contains("404") {
+                        // Fail over immediately on auth, balance, missing model, or bad gateway errors
+                        if err.contains("401")
+                            || err.contains("402")
+                            || err.contains("404")
+                            || err.contains("502")
+                        {
                             continue;
                         }
 
-                        let delay = if err.contains("429") { 5 } else { 2 };
+                        let delay = if err.contains("429") { 4 } else { 2 };
                         sleep(Duration::from_secs(delay)).await;
                     }
                 }
@@ -361,8 +325,8 @@ impl LlmGateway {
     ) -> Result<String, String> {
         let url = format!("{}/chat/completions", bridge.base_url);
         let max_tokens = match bridge_id {
-            BridgeId::OpenRouter if !model.ends_with(":free") && model != "openrouter/free" => 4096,
-            _ => 32768,
+            BridgeId::OpenRouter if !model.ends_with(":free") => 4096,
+            _ => 16384,
         };
         let payload = ChatCompletionReq {
             model,
