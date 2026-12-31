@@ -50,20 +50,21 @@ pub async fn fix_issues(
 
         let current_target = working_files
             .get(target_path)
-            .map(|s| s.as_str())
-            .unwrap_or("(file does not exist yet — create it from scratch)");
+            .map(|s| truncate_chars(s, 11_000))
+            .unwrap_or_else(|| "(file does not exist yet — create it from scratch)".to_string());
 
-        let context_bundle = build_context_bundle(&working_files, target_path);
+        let relevant_ci = filter_ci_for_file(ci_section, target_path, 2_500);
+        let context_bundle = build_compact_context(&working_files, target_path, 5_000);
 
         let user_prompt = format!(
-            "Repository: {} ({})\nTarget File to Repair ({}/{}): `{}`\n\nIssues to Fix:\n{}\n\nCI Failure Log:\n{}\n\nCurrent Contents of `{}`:\n{}\n\nOther Repository Files (for exact import/export and type alignment):\n{}\n\nReturn ONLY the complete raw UTF-8 contents of `{}` with all defects fixed. Do NOT wrap in JSON and do NOT add any commentary.",
+            "Repository: {} ({})\nTarget File ({}/{}): `{}`\n\nIssues:\n{}\n\nRelevant CI Errors:\n{}\n\nCurrent Contents of `{}`:\n{}\n\nExported Signatures & Types Across Repo:\n{}\n\nReturn ONLY the complete raw UTF-8 contents of `{}` with all errors fixed. Do NOT wrap in JSON and do NOT add commentary.",
             plan.repo_name,
             plan.stack,
             idx + 1,
             total_files,
             target_path,
-            issues_json,
-            ci_section,
+            truncate_chars(&issues_json, 1_500),
+            relevant_ci,
             target_path,
             current_target,
             context_bundle,
@@ -125,6 +126,10 @@ async fn select_target_files(
         }
     }
 
+    if !detected.is_empty() {
+        return Ok(detected.into_iter().take(20).collect());
+    }
+
     let existing_list = files
         .keys()
         .filter(|p| !p.starts_with(".github/") && p.as_str() != "SPEC.md")
@@ -133,8 +138,12 @@ async fn select_target_files(
         .join("\n");
 
     let plan_prompt = format!(
-        "Repository: {} ({})\n\nExisting Repository Files:\n{}\n\nIssues to Fix:\n{}\n\nCI Failure Log:\n{}\n\nList ONLY the relative file paths (existing files to modify or missing files to create) required to resolve every issue and make `npm run build` pass. Output one file path per line, with no numbering, bullets, JSON, or explanations.",
-        plan.repo_name, plan.stack, existing_list, issues_json, ci_section
+        "Repository: {} ({})\n\nExisting Repository Files:\n{}\n\nIssues:\n{}\n\nCI Errors:\n{}\n\nList ONLY the relative file paths required to fix the build. Output one file path per line, no bullets or prose.",
+        plan.repo_name,
+        plan.stack,
+        existing_list,
+        truncate_chars(issues_json, 1_500),
+        truncate_chars(ci_section, 4_000)
     );
 
     if let Ok(raw_list) = llm
@@ -161,7 +170,73 @@ async fn select_target_files(
         }
     }
 
-    Ok(detected.into_iter().take(24).collect())
+    Ok(detected.into_iter().take(20).collect())
+}
+
+fn filter_ci_for_file(ci_log: &str, target_path: &str, max_chars: usize) -> String {
+    let matched: Vec<&str> = ci_log
+        .lines()
+        .filter(|line| line.contains(target_path) || line.contains("Cannot find module"))
+        .collect();
+    let joined = if matched.is_empty() {
+        ci_log.to_string()
+    } else {
+        matched.join("\n")
+    };
+    truncate_chars(&joined, max_chars)
+}
+
+fn build_compact_context(
+    files: &BTreeMap<String, String>,
+    target_path: &str,
+    max_total_chars: usize,
+) -> String {
+    let mut keys: Vec<&String> = files
+        .keys()
+        .filter(|p| {
+            let s = p.as_str();
+            s != target_path && !s.starts_with(".github/") && s != "SPEC.md" && !s.ends_with(".css")
+        })
+        .collect();
+    keys.sort_by_key(|p| (repair_priority(p), (*p).clone()));
+
+    let mut out = String::new();
+    for path in keys {
+        if out.len() >= max_total_chars {
+            break;
+        }
+        let content = &files[path];
+        if path == "package.json" || path.starts_with("src/types/") {
+            let block = format!("\n--- {path} ---\n{}\n", truncate_chars(content, 1_800));
+            if out.len() + block.len() <= max_total_chars {
+                out.push_str(&block);
+            }
+        } else {
+            let exports: Vec<&str> = content
+                .lines()
+                .map(str::trim)
+                .filter(|l| l.starts_with("export "))
+                .take(25)
+                .collect();
+            if !exports.is_empty() {
+                let block = format!("\n--- {path} (exports) ---\n{}\n", exports.join("\n"));
+                if out.len() + block.len() <= max_total_chars {
+                    out.push_str(&block);
+                }
+            }
+        }
+    }
+    out
+}
+
+fn truncate_chars(s: &str, max_chars: usize) -> String {
+    if s.chars().count() <= max_chars {
+        s.to_string()
+    } else {
+        let mut cut: String = s.chars().take(max_chars).collect();
+        cut.push_str("\n/* ...truncated... */");
+        cut
+    }
 }
 
 fn parse_path_list(raw: &str) -> Vec<String> {
@@ -176,8 +251,14 @@ fn parse_path_list(raw: &str) -> Vec<String> {
         if s.is_empty() || s.starts_with("```") {
             continue;
         }
-        s = s.trim_start_matches(|c: char| c == '-' || c == '*' || c.is_ascii_digit() || c == '.' || c == ')').trim();
-        s = s.trim_matches(|c: char| c == '`' || c == '"' || c == '\'' || c == ',').trim();
+        s = s
+            .trim_start_matches(|c: char| {
+                c == '-' || c == '*' || c.is_ascii_digit() || c == '.' || c == ')'
+            })
+            .trim();
+        s = s
+            .trim_matches(|c: char| c == '`' || c == '"' || c == '\'' || c == ',')
+            .trim();
         if let Some(first_token) = s.split_whitespace().next() {
             if let Some(clean) = clean_rel_path(first_token) {
                 out.push(clean);
@@ -221,43 +302,6 @@ fn repair_priority(path: &str) -> u8 {
     } else {
         6
     }
-}
-
-fn build_context_bundle(files: &BTreeMap<String, String>, target_path: &str) -> String {
-    let target_is_css = target_path.ends_with(".css");
-    let mut keys: Vec<&String> = files
-        .keys()
-        .filter(|p| {
-            let s = p.as_str();
-            s != target_path
-                && !s.starts_with(".github/")
-                && s != "SPEC.md"
-                && (target_is_css || !s.ends_with(".css"))
-        })
-        .collect();
-
-    keys.sort_by_key(|p| (repair_priority(p), (*p).clone()));
-
-    let mut bundle = String::new();
-    const MAX_TOTAL_CHARS: usize = 95_000;
-    const MAX_SINGLE_FILE_CHARS: usize = 20_000;
-
-    for path in keys {
-        if bundle.len() >= MAX_TOTAL_CHARS {
-            break;
-        }
-        let content = &files[path];
-        if content.len() <= MAX_SINGLE_FILE_CHARS {
-            bundle.push_str(&format!("\n--- FILE: {path} ---\n{content}\n"));
-        } else {
-            let snippet: String = content.chars().take(MAX_SINGLE_FILE_CHARS).collect();
-            bundle.push_str(&format!(
-                "\n--- FILE: {path} (truncated to first {MAX_SINGLE_FILE_CHARS} chars) ---\n{snippet}\n"
-            ));
-        }
-    }
-
-    bundle
 }
 
 fn extract_raw_file_content(raw: &str, expected_path: &str) -> String {

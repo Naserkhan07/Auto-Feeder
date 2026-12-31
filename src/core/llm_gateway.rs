@@ -216,8 +216,9 @@ impl LlmGateway {
             primary,
             fallback,
             BridgeId::MyGemini,
-            BridgeId::KiloCode,
+            BridgeId::MyLmArena,
             BridgeId::Groq,
+            BridgeId::KiloCode,
             BridgeId::OpenRouter,
             BridgeId::OpenCode,
         ] {
@@ -348,7 +349,8 @@ impl LlmGateway {
     ) -> Result<String, String> {
         let url = format!("{}/chat/completions", bridge.base_url);
         let max_tokens = match bridge_id {
-            BridgeId::OpenRouter if !model.ends_with(":free") => 4096,
+            BridgeId::Groq => 4096,
+            BridgeId::OpenRouter if !model.ends_with(":free") => 2048,
             _ => 16384,
         };
         let payload = ChatCompletionReq {
