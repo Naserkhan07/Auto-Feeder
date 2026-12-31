@@ -255,9 +255,10 @@ impl GitHubClient {
             )
             .await?;
 
+        let patch_url = ref_url.replace("/git/ref/", "/git/refs/");
         let patch_resp = self
             .http
-            .patch(&ref_url)
+            .patch(&patch_url)
             .json(&json!({
                 "sha": commit_resp.sha,
                 "force": true
