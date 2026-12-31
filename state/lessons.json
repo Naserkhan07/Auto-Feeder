@@ -33,5 +33,12 @@
     "category": "pipeline_failure",
     "lesson": "All bridges exhausted for role 'architect': mylmarena [deepseek-v4.1-flash-max] (attempt 1): HTTP 403 Forbidden: <!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, i",
     "recorded_at": "2026-12-30T12:47:33.945380928Z"
+  },
+  {
+    "repo_name": "incident-interview-bench",
+    "track": "hiring_infra",
+    "category": "pipeline_failure",
+    "lesson": "All bridges exhausted for role 'architect': opencode [claude-opus-5-6] (attempt 1): HTTP 402 Payment Required: {\"error\":{\"type\":\"invalid_request_error\",\"message\":\"This model is from OpenCode API, which is billed from your balance. Your bala",
+    "recorded_at": "2026-12-31T05:00:43.133088683Z"
   }
 ]
