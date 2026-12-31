@@ -2,7 +2,7 @@ use crate::core::llm_gateway::LlmGateway;
 use crate::core::role_loader::load_role;
 use crate::state::{ArchitecturePlan, BuildWave};
 use std::collections::BTreeMap;
-use tracing::info;
+use tracing::{info, warn};
 
 pub async fn build_wave(
     llm: &LlmGateway,
@@ -20,30 +20,30 @@ pub async fn build_wave(
     let demo_json = serde_json::to_string_pretty(&plan.demo_actions).map_err(|e| e.to_string())?;
     let mut all_files: BTreeMap<String, String> = BTreeMap::new();
     let mut running_symbols = symbol_table.to_string();
+    let total_files = wave.files.len();
 
-    let batches: Vec<_> = wave.files.chunks(2).collect();
-    let total_batches = batches.len();
-
-    for (batch_idx, file_chunk) in batches.iter().enumerate() {
-        let contracts_json =
-            serde_json::to_string_pretty(file_chunk).map_err(|e| e.to_string())?;
+    for (file_idx, file_spec) in wave.files.iter().enumerate() {
+        let contract_json =
+            serde_json::to_string_pretty(file_spec).map_err(|e| e.to_string())?;
 
         info!(
             repo = %plan.repo_name,
             wave = wave.wave_index,
-            batch = batch_idx + 1,
-            total_batches,
-            "Building wave file batch"
+            file_index = file_idx + 1,
+            total_files,
+            path = %file_spec.path,
+            "Building wave file"
         );
 
         let user_prompt = format!(
-            "Repository: {}\nStack: {}\nWave {} ({}) — Batch {}/{}\n\nExisting Symbol Table:\n{}\n\nRequired Playwright Demo Selectors (must appear in UI):\n{}\n\nSpecification:\n{}\n\nGenerate ONLY the files in this batch contract:\n{}\n\nReturn ONLY a valid JSON object mapping file path -> full file content.",
+            "Repository: {}\nStack: {}\nWave {} ({}) - File {}/{}: `{}`\n\nExisting Symbol Table:\n{}\n\nRequired Playwright Demo Selectors (must appear in UI):\n{}\n\nSpecification:\n{}\n\nFile Contract:\n{}\n\nReturn ONLY the raw UTF-8 contents of `{}` with no JSON wrapper and no surrounding explanation.",
             plan.repo_name,
             plan.stack,
             wave.wave_index,
             wave.label,
-            batch_idx + 1,
-            total_batches,
+            file_idx + 1,
+            total_files,
+            file_spec.path,
             if running_symbols.is_empty() {
                 "(none yet)"
             } else {
@@ -51,25 +51,81 @@ pub async fn build_wave(
             },
             demo_json,
             spec_md,
-            contracts_json
+            contract_json,
+            file_spec.path
         );
 
-        let batch_files = llm
-            .complete_json::<BTreeMap<String, String>>(
-                &role.spec.name,
-                role.spec.primary_bridge,
-                role.spec.fallback_bridge,
-                role.spec.temperature,
-                &role.system_prompt,
-                &user_prompt,
-            )
-            .await?;
+        let mut content = String::new();
+        for attempt in 1..=2 {
+            let raw = llm
+                .complete_text(
+                    &role.spec.name,
+                    role.spec.primary_bridge,
+                    role.spec.fallback_bridge,
+                    role.spec.temperature,
+                    &role.system_prompt,
+                    &user_prompt,
+                )
+                .await?;
 
-        for (path, content) in batch_files {
-            running_symbols.push_str(&format!("\n- `{}` ({} lines)", path, content.lines().count()));
-            all_files.insert(path, content);
+            let extracted = extract_raw_file_content(&raw, &file_spec.path);
+            if !extracted.trim().is_empty() {
+                content = extracted;
+                break;
+            }
+            warn!(path = %file_spec.path, attempt, "Builder returned empty file content; retrying");
         }
+
+        if content.trim().is_empty() {
+            return Err(format!(
+                "Builder returned empty content for '{}'",
+                file_spec.path
+            ));
+        }
+
+        running_symbols.push_str(&format!(
+            "\n- `{}` ({} lines)",
+            file_spec.path,
+            content.lines().count()
+        ));
+        all_files.insert(file_spec.path.clone(), content);
     }
 
     Ok(all_files)
+}
+
+fn extract_raw_file_content(raw: &str, expected_path: &str) -> String {
+    let trimmed = raw.trim();
+
+    if trimmed.starts_with('{') && trimmed.ends_with('}') {
+        if let Ok(map) = serde_json::from_str::<BTreeMap<String, String>>(trimmed) {
+            if let Some(exact) = map.get(expected_path) {
+                return exact.clone();
+            }
+            if let Some((_, first_val)) = map.into_iter().next() {
+                return first_val;
+            }
+        }
+    }
+
+    if trimmed.starts_with("```") {
+        if let Some(nl_idx) = trimmed.find('\n') {
+            let body = &trimmed[nl_idx + 1..];
+            let cleaned = body.trim_end();
+            let cleaned = cleaned.strip_suffix("```").unwrap_or(cleaned);
+            return cleaned.trim_end().to_string();
+        }
+    } else if trimmed.ends_with("```") {
+        if let Some(fence_idx) = trimmed.find("```") {
+            let after_fence = &trimmed[fence_idx + 3..];
+            if let Some(nl_idx) = after_fence.find('\n') {
+                let body = &after_fence[nl_idx + 1..];
+                if let Some(end_idx) = body.rfind("```") {
+                    return body[..end_idx].trim_end().to_string();
+                }
+            }
+        }
+    }
+
+    trimmed.to_string()
 }
