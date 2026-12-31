@@ -255,6 +255,6 @@
   "demo_gif_committed": false,
   "live_url": null,
   "release_video_url": null,
-  "error_reason": "JSON parse error in role 'builder' (attempt 2/2): EOF while parsing a string at line 5 column 16652. Preview: {\n  \"src/data/scenarioCatalog.ts\": \"import type { Scenario, MitigationAction, TelemetryVector, ServiceTopologyNode } from '../types/incident';\\n\\n/**\\n * Deterministic scenario catalog for IncidentBench.\\n * Each scenario defines the complete failure signature, ground truth, and mitigation outcomes.",
-  "updated_at": "2026-12-31T07:13:27.178552721Z"
+  "error_reason": "JSON parse error in role 'builder' (attempt 2/2): EOF while parsing a string at line 5 column 13434. Preview: {\n  \"src/data/scenarioCatalog.ts\": \"import type {\\n  Scenario,\\n  ScenarioId,\\n  MitigationAction,\\n  MitigationActionId,\\n  ServiceId,\\n  TelemetrySeries,\\n  TelemetryPoint,\\n  AlertSeverity,\\n  ActiveAlert,\\n} from '../types/incident';\\nimport type { TerminalCommand, TerminalOutput } from '../type",
+  "updated_at": "2026-12-31T07:21:22.392146205Z"
 }
