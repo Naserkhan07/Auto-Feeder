@@ -2,9 +2,7 @@
   "run_id": "cc7b26f5-1f9c-4d9d-9749-2dec994226dd",
   "repo_name": "incident-interview-bench",
   "track": "hiring_infra",
-  "stage": {
-    "built_wave": 0
-  },
+  "stage": "failed",
   "retries": {},
   "research": {
     "track": "hiring_infra",
@@ -257,6 +255,6 @@
   "demo_gif_committed": false,
   "live_url": null,
   "release_video_url": null,
-  "error_reason": null,
-  "updated_at": "2026-12-31T05:18:43.142990054Z"
+  "error_reason": "JSON parse error in role 'builder': EOF while parsing a string at line 6 column 2408. Preview: {\n  \"src/types/incident.ts\": \"export type ScenarioId =\\n  | \\\"scenario-db-pool-exhaustion\\\"\\n  | \\\"scenario-kafka-rebalance\\\"\\n  | \\\"scenario-cache-stampede\\\";\\n\\nexport type MetricName = \\\"latency\\\" | \\\"errors\\\" | \\\"saturation\\\" | \\\"traffic\\\";\\nexport type LogLevel = \\\"INFO\\\" | \\\"WARN\\\" | \\\"ERROR\\\"",
+  "updated_at": "2026-12-31T05:19:23.743076958Z"
 }
