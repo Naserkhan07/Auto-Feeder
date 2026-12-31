@@ -21,6 +21,7 @@ pub enum BridgeId {
 struct ChatCompletionReq<'a> {
     model: &'a str,
     temperature: f32,
+    max_tokens: u32,
     messages: Vec<ChatMsg<'a>>,
 }
 
@@ -43,6 +44,26 @@ struct Choice {
 #[derive(Deserialize)]
 struct MessageContent {
     content: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct ModelsListResp {
+    data: Vec<ModelEntry>,
+}
+
+#[derive(Deserialize)]
+struct ModelEntry {
+    id: String,
+    #[serde(default)]
+    pricing: Option<ModelPricing>,
+}
+
+#[derive(Deserialize)]
+struct ModelPricing {
+    #[serde(default)]
+    prompt: Option<String>,
+    #[serde(default)]
+    completion: Option<String>,
 }
 
 pub struct LlmGateway {
@@ -96,55 +117,126 @@ impl LlmGateway {
         !banned.iter().any(|b| lower.contains(b))
     }
 
-    fn flagship_models(&self, bridge_id: BridgeId, bridge: &BridgeConfig) -> Vec<String> {
-        let mut list = Vec::new();
-        if !bridge.model.is_empty() && Self::is_flagship_model(&bridge.model) {
-            list.push(bridge.model.clone());
+    async fn fetch_zero_cost_flagships(&self, bridge: &BridgeConfig) -> Vec<String> {
+        let url = format!("{}/models", bridge.base_url);
+        let mut req = self.http.get(&url);
+        if !bridge.api_key.is_empty() {
+            req = req.bearer_auth(&bridge.api_key);
         }
-
-        let defaults: &[&str] = match bridge_id {
-            BridgeId::Groq => &[
-                "openai/gpt-oss-120b",
-            ],
-            BridgeId::OpenRouter => &[
-                "anthropic/claude-opus-5.6",
-                "anthropic/claude-sonnet-5.6",
-                "openai/gpt-5.6-terra-pro",
-                "openai/gpt-5.6-luna-pro",
-                "openai/gpt-5.6-sol-pro",
-                "openai/gpt-5.6-cyber",
-            ],
-            BridgeId::OpenCode => &[
-                "claude-opus-5-6",
-                "gpt-6.3-astra",
-                "gpt-5.3-codex",
-                "kimi-k3.1-pro",
-                "qwen3.8-max",
-                "deepseek-v4-pro",
-            ],
-            BridgeId::KiloCode => &[
-                "anthropic/claude-opus-5.6",
-                "openai/gpt-6.3-astra",
-                "anthropic/claude-sonnet-5.6",
-                "prime-intellect/intellect-4:free",
-                "kilo-auto/free",
-            ],
-            BridgeId::MyGemini => &[],
-            BridgeId::MyLmArena => &[
-                "deepseek-v4.1-flash-max",
-                "gpt-6.2-astra-max",
-                "claude-opus-5.5-high",
-                "gemini-4-carbon-high",
-                "kimi-k3.1-pro-max",
-            ],
+        let Ok(resp) = req.send().await else {
+            return Vec::new();
+        };
+        if !resp.status().is_success() {
+            return Vec::new();
+        }
+        let Ok(parsed) = resp.json::<ModelsListResp>().await else {
+            return Vec::new();
         };
 
-        for m in defaults {
-            if Self::is_flagship_model(m) && !list.iter().any(|x| x == m) {
-                list.push((*m).to_string());
+        parsed
+            .data
+            .into_iter()
+            .filter(|m| {
+                let is_free_id = m.id.ends_with(":free") || m.id == "openrouter/free";
+                let is_zero_price = m
+                    .pricing
+                    .as_ref()
+                    .map(|p| {
+                        p.prompt.as_deref() == Some("0")
+                            && p.completion.as_deref() == Some("0")
+                    })
+                    .unwrap_or(false);
+                (is_free_id || is_zero_price) && Self::is_flagship_model(&m.id)
+            })
+            .map(|m| m.id)
+            .take(6)
+            .collect()
+    }
+
+    async fn flagship_models(&self, bridge_id: BridgeId, bridge: &BridgeConfig) -> Vec<String> {
+        let mut list = Vec::new();
+
+        match bridge_id {
+            BridgeId::Groq => {
+                if !bridge.model.is_empty() && Self::is_flagship_model(&bridge.model) {
+                    list.push(bridge.model.clone());
+                }
+                list.push("openai/gpt-oss-120b".to_string());
+            }
+            BridgeId::OpenRouter => {
+                // 6 flagship models in priority order + live zero-cost flagships
+                for m in [
+                    "openai/gpt-5.6-luna-pro",
+                    "anthropic/claude-sonnet-5.6",
+                    "anthropic/claude-opus-5.6",
+                    "openai/gpt-5.6-terra-pro",
+                    "openai/gpt-5.6-sol-pro",
+                    "openrouter/free",
+                ] {
+                    if Self::is_flagship_model(m) {
+                        list.push(m.to_string());
+                    }
+                }
+                for free_m in self.fetch_zero_cost_flagships(bridge).await {
+                    if !list.iter().any(|x| x == &free_m) {
+                        list.push(free_m);
+                    }
+                }
+            }
+            BridgeId::OpenCode => {
+                // 6 flagship models in priority order
+                for m in [
+                    "claude-opus-5-6",
+                    "gpt-6.3-astra",
+                    "gpt-5.3-codex",
+                    "kimi-k3.1-pro",
+                    "qwen3.8-max",
+                    "deepseek-v4-pro",
+                ] {
+                    if Self::is_flagship_model(m) {
+                        list.push(m.to_string());
+                    }
+                }
+            }
+            BridgeId::KiloCode => {
+                // 6 flagship models in priority order
+                for m in [
+                    "anthropic/claude-opus-5.6",
+                    "openai/gpt-6.3-astra",
+                    "anthropic/claude-sonnet-5.6",
+                    "z-ai/glm-5.4",
+                    "prime-intellect/intellect-4:free",
+                    "kilo-auto/free",
+                ] {
+                    if Self::is_flagship_model(m) {
+                        list.push(m.to_string());
+                    }
+                }
+            }
+            BridgeId::MyGemini => {
+                if !bridge.model.is_empty() && Self::is_flagship_model(&bridge.model) {
+                    list.push(bridge.model.clone());
+                }
+            }
+            BridgeId::MyLmArena => {
+                for m in [
+                    "deepseek-v4.1-flash-max",
+                    "gpt-6.2-astra-max",
+                    "claude-opus-5.5-high",
+                    "gemini-4-carbon-high",
+                ] {
+                    list.push(m.to_string());
+                }
             }
         }
-        list
+
+        let mut deduped = Vec::new();
+        for item in list {
+            if !deduped.iter().any(|x| x == &item) {
+                deduped.push(item);
+            }
+        }
+        deduped
     }
 
     pub async fn complete_text(
@@ -166,14 +258,13 @@ impl LlmGateway {
 
         for bridge_id in order {
             let bridge = self.bridge(bridge_id);
-            let models = self.flagship_models(bridge_id, bridge);
+            let models = self.flagship_models(bridge_id, bridge).await;
 
             if models.is_empty() {
                 errors.push(format!("{}: no flagship models configured", bridge.name));
                 continue;
             }
 
-            // Skip OpenCode immediately if no API key is configured
             if bridge_id == BridgeId::OpenCode && bridge.api_key.is_empty() {
                 errors.push("opencode: OPENCODE_KEY not set, failing over".to_string());
                 continue;
@@ -182,7 +273,7 @@ impl LlmGateway {
             for (idx, model) in models.iter().enumerate() {
                 let attempt = idx + 1;
                 match self
-                    .call_bridge(bridge, model, temperature, system_prompt, &clean_user)
+                    .call_bridge(bridge_id, bridge, model, temperature, system_prompt, &clean_user)
                     .await
                 {
                     Ok(raw) => {
@@ -212,22 +303,12 @@ impl LlmGateway {
                             bridge.name, model, attempt, err
                         ));
 
-                        // Fail over immediately if OpenCode has no billing balance or CLI limit
-                        if bridge_id == BridgeId::OpenCode
-                            && (err.contains("billed from your") || err.contains("FreeUsageLimitError"))
-                        {
-                            break;
-                        }
-
-                        // Advance immediately on 401 when Kilo runs without an API key
-                        if bridge_id == BridgeId::KiloCode
-                            && bridge.api_key.is_empty()
-                            && err.contains("401")
-                        {
+                        // Advance immediately across the 6-model chain on 401/402/404
+                        if err.contains("401") || err.contains("402") || err.contains("404") {
                             continue;
                         }
 
-                        let delay = if err.contains("429") { 6 } else { 2 };
+                        let delay = if err.contains("429") { 5 } else { 2 };
                         sleep(Duration::from_secs(delay)).await;
                     }
                 }
@@ -271,6 +352,7 @@ impl LlmGateway {
 
     async fn call_bridge(
         &self,
+        bridge_id: BridgeId,
         bridge: &BridgeConfig,
         model: &str,
         temperature: f32,
@@ -281,6 +363,7 @@ impl LlmGateway {
         let payload = ChatCompletionReq {
             model,
             temperature,
+            max_tokens: 4096,
             messages: vec![
                 ChatMsg {
                     role: "system",
@@ -296,6 +379,9 @@ impl LlmGateway {
         let mut req = self.http.post(&url).json(&payload);
         if !bridge.api_key.is_empty() {
             req = req.bearer_auth(&bridge.api_key);
+        }
+        if bridge_id == BridgeId::OpenCode {
+            req = req.header("User-Agent", "opencode/1.0.0");
         }
 
         let resp = req
