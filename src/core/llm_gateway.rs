@@ -294,24 +294,36 @@ impl LlmGateway {
         system_prompt: &str,
         user_prompt: &str,
     ) -> Result<T, String> {
-        let raw = self
-            .complete_text(
-                role_name,
-                primary,
-                fallback,
-                temperature,
-                system_prompt,
-                user_prompt,
-            )
-            .await?;
+        let mut last_err = String::new();
 
-        let json_slice = extract_json_block(&raw).unwrap_or(raw.as_str());
-        serde_json::from_str::<T>(json_slice).map_err(|e| {
-            format!(
-                "JSON parse error in role '{role_name}': {e}. Preview: {}",
-                json_slice.chars().take(300).collect::<String>()
-            )
-        })
+        for parse_attempt in 1..=2 {
+            let raw = self
+                .complete_text(
+                    role_name,
+                    primary,
+                    fallback,
+                    temperature,
+                    system_prompt,
+                    user_prompt,
+                )
+                .await?;
+
+            let json_slice = extract_json_block(&raw).unwrap_or(raw.as_str());
+            let sanitized = strip_trailing_commas(json_slice);
+
+            match serde_json::from_str::<T>(&sanitized) {
+                Ok(parsed) => return Ok(parsed),
+                Err(e) => {
+                    last_err = format!(
+                        "JSON parse error in role '{role_name}' (attempt {parse_attempt}/2): {e}. Preview: {}",
+                        sanitized.chars().take(300).collect::<String>()
+                    );
+                    warn!(role = role_name, attempt = parse_attempt, error = %last_err, "Retrying JSON generation");
+                }
+            }
+        }
+
+        Err(last_err)
     }
 
     async fn call_bridge(
@@ -435,4 +447,38 @@ fn extract_json_block(text: &str) -> Option<&str> {
         }
     }
     None
+}
+fn strip_trailing_commas(json: &str) -> String {
+    let mut out = String::with_capacity(json.len());
+    let mut in_string = false;
+    let mut escape = false;
+
+    for (idx, ch) in json.char_indices() {
+        if in_string {
+            out.push(ch);
+            if escape {
+                escape = false;
+            } else if ch == '\\' {
+                escape = true;
+            } else if ch == '"' {
+                in_string = false;
+            }
+            continue;
+        }
+
+        if ch == '"' {
+            in_string = true;
+            out.push(ch);
+        } else if ch == ',' {
+            let rest = &json[idx + ch.len_utf8()..];
+            let next_non_ws = rest.chars().find(|c| !c.is_whitespace());
+            if matches!(next_non_ws, Some('}') | Some(']')) {
+                continue;
+            }
+            out.push(ch);
+        } else {
+            out.push(ch);
+        }
+    }
+    out
 }
