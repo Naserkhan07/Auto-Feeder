@@ -165,16 +165,18 @@ impl LlmGateway {
                 }
             }
             BridgeId::MyGemini => {
-                if !bridge.model.is_empty() && Self::is_flagship_model(&bridge.model) {
-                    list.push(bridge.model.clone());
-                }
-                for m in [
-                    "gemini-4-carbon-high",
-                    "gemini-3.8-flash",
-                    "gemini-2.5-pro",
-                ] {
-                    if Self::is_flagship_model(m) {
-                        list.push(m.to_string());
+                if !bridge.base_url.is_empty() {
+                    if !bridge.model.is_empty() {
+                        list.push(bridge.model.clone());
+                    }
+                    for m in [
+                        "gemini-4-carbon-high",
+                        "gemini-3.8-flash",
+                        "gemini-2.5-pro",
+                    ] {
+                        if !list.iter().any(|existing| existing == m) {
+                            list.push(m.to_string());
+                        }
                     }
                 }
             }
@@ -209,11 +211,20 @@ impl LlmGateway {
         user_prompt: &str,
     ) -> Result<String, String> {
         let clean_user = self.scrub_secrets(user_prompt);
-        let order = if primary == fallback {
-            vec![primary]
-        } else {
-            vec![primary, fallback]
-        };
+        let mut order = Vec::new();
+        for b in [
+            primary,
+            fallback,
+            BridgeId::MyGemini,
+            BridgeId::KiloCode,
+            BridgeId::Groq,
+            BridgeId::OpenRouter,
+            BridgeId::OpenCode,
+        ] {
+            if !order.contains(&b) {
+                order.push(b);
+            }
+        }
         let mut errors = Vec::new();
 
         for bridge_id in order {
