@@ -96,5 +96,12 @@
     "category": "pipeline_failure",
     "lesson": "JSON parse error in role 'repair_agent' (attempt 2/2): control character (\\u0000-\\u001F) found while parsing a string at line 3 column 0. Preview: {\n  \"src/App.tsx\": \"import React, { useState, useEffect, useCallback, useRef, useMemo } from ",
     "recorded_at": "2026-12-31T07:49:13.803769585Z"
+  },
+  {
+    "repo_name": "incident-interview-bench",
+    "track": "hiring_infra",
+    "category": "pipeline_failure",
+    "lesson": "All bridges exhausted for role 'repair_agent': mygemini: no flagship models configured | openrouter [nvidia/nemotron-3-ultra-550b-a55b:free] (attempt 1): HTTP 429 Too Many Requests: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-",
+    "recorded_at": "2026-12-31T08:10:51.678203982Z"
   }
 ]
