@@ -54,5 +54,12 @@
     "category": "pipeline_failure",
     "lesson": "All bridges exhausted for role 'builder': mygemini: no flagship models configured | openrouter [openai/gpt-5.6-luna-pro] (attempt 1): HTTP 402 Payment Required: {\"error\":{\"message\":\"This request would exceed your available credits given you",
     "recorded_at": "2026-12-31T05:37:21.193409789Z"
+  },
+  {
+    "repo_name": "incident-interview-bench",
+    "track": "hiring_infra",
+    "category": "pipeline_failure",
+    "lesson": "JSON parse error in role 'builder': trailing comma at line 8 column 1. Preview: {\n  \"src/types/incident.ts\": \"export interface IncidentScenario {\\n  id: string;\\n  name: string;\\n  description: string;\\n  failureSignature: string;\\n  ground",
+    "recorded_at": "2026-12-31T05:45:32.073978278Z"
   }
 ]
