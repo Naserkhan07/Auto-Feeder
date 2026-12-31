@@ -131,5 +131,12 @@
     "category": "pipeline_failure",
     "lesson": "CI failed after max retries:\n=== JOB: build-and-demo ===\n2026-12-31T10:21:32.2815196Z ##[group]Getting Git version info\n2026-12-31T10:21:32.2817676Z Working directory is '/home/runner/work/incident-interview-bench/incident-interview-bench'\n",
     "recorded_at": "2026-12-31T10:21:54.241470366Z"
+  },
+  {
+    "repo_name": "incident-interview-bench",
+    "track": "hiring_infra",
+    "category": "pipeline_failure",
+    "lesson": "CI failed after max retries:\n=== JOB: build-and-demo ===\n2026-12-31T11:53:04.4900754Z [command]/usr/bin/git version\n2026-12-31T11:53:04.4937126Z git version 2.56.1\n2026-12-31T11:53:04.4972517Z ##[endgroup]\n2026-12-31T11:53:04.4980242Z Tempo",
+    "recorded_at": "2026-12-31T11:53:26.888257341Z"
   }
 ]
