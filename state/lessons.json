@@ -103,5 +103,12 @@
     "category": "pipeline_failure",
     "lesson": "All bridges exhausted for role 'repair_agent': mygemini: no flagship models configured | openrouter [nvidia/nemotron-3-ultra-550b-a55b:free] (attempt 1): HTTP 429 Too Many Requests: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-",
     "recorded_at": "2026-12-31T08:10:51.678203982Z"
+  },
+  {
+    "repo_name": "incident-interview-bench",
+    "track": "hiring_infra",
+    "category": "pipeline_failure",
+    "lesson": "Git ref update failed: {\r\n  \"message\": \"Not Found\",\r\n  \"documentation_url\": \"https://docs.github.com/rest\",\r\n  \"status\": \"404\"\r\n}",
+    "recorded_at": "2026-12-31T08:20:24.511947295Z"
   }
 ]
