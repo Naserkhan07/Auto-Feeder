@@ -117,5 +117,12 @@
     "category": "pipeline_failure",
     "lesson": "CI failed after max retries:\n=== JOB: build-and-demo ===\n2026-12-31T08:39:53.5436944Z ##[error]src/engine/commandParser.ts(1,34): error TS2305: Module '\"../types/incident\"' has no exported member 'Pod'.\n2026-12-31T08:39:53.5437738Z ##[error",
     "recorded_at": "2026-12-31T08:40:06.782088843Z"
+  },
+  {
+    "repo_name": "incident-interview-bench",
+    "track": "hiring_infra",
+    "category": "pipeline_failure",
+    "lesson": "All bridges exhausted for role 'repair_agent': mygemini [gemini-3.8-flash] (attempt 1): HTTP 403 Forbidden: <!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initia",
+    "recorded_at": "2026-12-31T08:58:51.321426009Z"
   }
 ]
