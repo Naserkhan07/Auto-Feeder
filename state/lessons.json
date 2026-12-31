@@ -124,5 +124,12 @@
     "category": "pipeline_failure",
     "lesson": "All bridges exhausted for role 'repair_agent': mygemini [gemini-3.8-flash] (attempt 1): HTTP 403 Forbidden: <!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initia",
     "recorded_at": "2026-12-31T08:58:51.321426009Z"
+  },
+  {
+    "repo_name": "incident-interview-bench",
+    "track": "hiring_infra",
+    "category": "pipeline_failure",
+    "lesson": "CI failed after max retries:\n=== JOB: build-and-demo ===\n2026-12-31T10:21:32.2815196Z ##[group]Getting Git version info\n2026-12-31T10:21:32.2817676Z Working directory is '/home/runner/work/incident-interview-bench/incident-interview-bench'\n",
+    "recorded_at": "2026-12-31T10:21:54.241470366Z"
   }
 ]
