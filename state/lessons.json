@@ -68,5 +68,12 @@
     "category": "pipeline_failure",
     "lesson": "All bridges exhausted for role 'builder': mygemini: no flagship models configured | openrouter [nvidia/nemotron-3-ultra-550b-a55b:free] (attempt 1): Invalid OpenAI response envelope: error decoding response body | openrouter [particle-ai/pa",
     "recorded_at": "2026-12-31T05:56:44.761952871Z"
+  },
+  {
+    "repo_name": "incident-interview-bench",
+    "track": "hiring_infra",
+    "category": "pipeline_failure",
+    "lesson": "JSON parse error in role 'builder' (attempt 2/2): EOF while parsing a string at line 5 column 13803. Preview: {\n  \"src/data/scenarioCatalog.ts\": \"import type { Scenario, MitigationAction, ServiceTopologyNode, TelemetryBaseline } from '../ty",
+    "recorded_at": "2026-12-31T07:09:13.863519887Z"
   }
 ]
