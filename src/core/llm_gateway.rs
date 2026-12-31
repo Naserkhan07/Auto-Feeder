@@ -360,10 +360,14 @@ impl LlmGateway {
         user_prompt: &str,
     ) -> Result<String, String> {
         let url = format!("{}/chat/completions", bridge.base_url);
+        let max_tokens = match bridge_id {
+            BridgeId::OpenRouter if !model.ends_with(":free") && model != "openrouter/free" => 4096,
+            _ => 32768,
+        };
         let payload = ChatCompletionReq {
             model,
             temperature,
-            max_tokens: 4096,
+            max_tokens,
             messages: vec![
                 ChatMsg {
                     role: "system",

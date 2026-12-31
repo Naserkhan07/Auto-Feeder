@@ -119,8 +119,22 @@ impl Orchestrator {
             if let Some(mut loaded) = self.github.load_checkpoint(None).await {
                 if loaded.stage != BuildStage::Deployed {
                     if loaded.stage == BuildStage::Failed {
-                        loaded.stage = if loaded.architecture.is_some() {
-                            BuildStage::Architected
+                        loaded.stage = if let Some(ref plan) = loaded.architecture {
+                            let mut last_done_wave = None;
+                            for w in &plan.waves {
+                                if !w.files.is_empty()
+                                    && w.files.iter().all(|f| loaded.files.contains_key(&f.path))
+                                {
+                                    last_done_wave = Some(w.wave_index);
+                                } else {
+                                    break;
+                                }
+                            }
+                            if let Some(w_idx) = last_done_wave {
+                                BuildStage::BuiltWave(w_idx)
+                            } else {
+                                BuildStage::Architected
+                            }
                         } else if loaded.spec_md.is_some() {
                             BuildStage::Specified
                         } else if loaded.research.is_some() {
